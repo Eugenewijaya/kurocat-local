@@ -23,6 +23,7 @@ import { t } from './i18n';
 import { resolveCustomSkin, type CatSkinConfig, type ResolvedSkin } from './catSkins';
 import { DaFeiYuRenderer, type DaFeiYuLayout } from './dafeiyuRenderer';
 import { AnimeChibi2DRenderer } from './animeChibi2dRenderer';
+import type { FaceTrackingVisualFrame } from './faceExpressionClassifier';
 import { GAMEPAD_BTN, type GamepadInputState } from './gamepadTypes';
 import type { PetInteractionEvent, PetTapZone } from './petInteraction';
 import { TREAT_FLAVORS, type TreatFlavor, type TreatPhase, type TreatStatusSnapshot } from './treatTypes';
@@ -507,6 +508,7 @@ export class KuroCatEngine {
   private hasGlobalScreenCursor = false;
   private eyeGazeMode: 'screen' | 'window' = 'screen';
   private screenGazeAnchor: ScreenGazeAnchorPoint | null = null;
+  private faceTrackingFrame: FaceTrackingVisualFrame | null = null;
   private lastDt = 1 / 60;
   public onTreatUpdate: ((status: TreatStatusSnapshot) => void) | null = null;
   private treatActive = false;
@@ -2701,6 +2703,14 @@ export class KuroCatEngine {
 
   public setEyeGazeMode(mode: 'screen' | 'window'): void {
     this.eyeGazeMode = mode === 'window' ? 'window' : 'screen';
+  }
+
+  public setFaceTrackingFrame(frame: FaceTrackingVisualFrame | null): void {
+    const hadFrame = this.faceTrackingFrame !== null;
+    this.faceTrackingFrame = frame;
+    if (frame || hadFrame) {
+      this.wakeAmbient();
+    }
   }
 
   public setScreenGazeAnchor(anchor: ScreenGazeAnchorPoint | null): void {
@@ -6193,6 +6203,20 @@ export class KuroCatEngine {
       targetGazeX = targetGazeX * (1 - w) + thinkGx * w;
       targetGazeY = targetGazeY * (1 - w) + thinkGy * w;
     }
+    const ft2d =
+      !this.privacyMode && !this.treatActive && !this.teaserWandVisualActive && !this.asleep
+        ? this.faceTrackingFrame
+        : null;
+    if (ft2d) {
+      targetGazeX = ft2d.gazeX;
+      // 2D canvas gaze +Y is DOWN, while FaceTrackingVisualFrame.gazeY +Y is UP
+      targetGazeY = -ft2d.gazeY + ft2d.cryAmt * 0.16;
+      const cryTremble = ft2d.cryAmt > 0.15 ? Math.sin(this.elapsed * 22) * 0.025 * ft2d.cryAmt : 0;
+      this.headTilt = this.headTiltSpring.step(
+        ft2d.headRoll + ft2d.poutAmt * 0.12 + cryTremble,
+        dt,
+      );
+    }
     this.eyeLookX = Math.max(-1.05, Math.min(1.05, this.eyeXSpring.step(targetGazeX, dt)));
     this.eyeLookY = Math.max(-1.05, Math.min(1.05, this.eyeYSpring.step(targetGazeY, dt)));
 
@@ -6210,7 +6234,9 @@ export class KuroCatEngine {
       ? 0
       : this.treatActive && this.treatPhase !== 'idle'
         ? treatFace
-        : this.lampLookWeight > 0.05
+        : ft2d
+          ? ft2d.headYaw * 24 + ft2d.gazeX * 3.5
+          : this.lampLookWeight > 0.05
           ? -9.2 * this.lampLookWeight
           : gx * (5.2 + curiousClamped * 3.8) * (1 - this.crossAmount * 0.75) * (1 - this.tailGlanceAmount * 0.7) * (1 - this.thinkAmt * 0.75) +
             huffFace +
@@ -7224,8 +7250,9 @@ export class KuroCatEngine {
   }
 
   private drawCatAliveFx(ctx: CanvasRenderingContext2D, now: number, breath: number): void {
-    // 1) Pulsing comic anger vein (💢) beside upper head when grumpy/cross
-    const angerMarkAmt = Math.max(this.crossAmount, this.teaserWandGrumpyAmt);
+    const ftFx = !this.privacyMode && !this.asleep ? this.faceTrackingFrame : null;
+    // 1) Pulsing comic anger vein (💢) beside upper head when grumpy/cross or camera angry
+    const angerMarkAmt = Math.max(this.crossAmount, this.teaserWandGrumpyAmt, ftFx ? ftFx.angryAmt : 0);
     if (angerMarkAmt > 0.12 && !this.privacyMode) {
       const headPt = this.spinePoint(0.18, breath);
       const slamPulse = 1 + 0.24 * Math.max(0, 1 - (now - this.lastSlamAt) / 250);
@@ -7257,6 +7284,36 @@ export class KuroCatEngine {
       drawVein('#fbfaf3', 5.2);
       drawVein('#e2483d', 2.6);
       ctx.restore();
+    }
+
+    // 1a) Shimmering animated 2D teardrops when user looks sad/crying on camera
+    if (ftFx && ftFx.cryAmt > 0.18 && !this.privacyMode && !this.isAnimeSprite2DBreed()) {
+      const headPt = this.spinePoint(0.18, breath);
+      const fade = Math.min(1, (ftFx.cryAmt - 0.18) / 0.38);
+      const tSec = now * 0.001;
+      for (let i = 0; i < 2; i++) {
+        const side = i === 0 ? -1 : 1;
+        const cycle = (tSec * 1.15 + i * 0.48) % 1;
+        const dropAlpha = fade * Math.sin(cycle * Math.PI) * 0.9;
+        if (dropAlpha < 0.04) continue;
+        const tx = headPt.x + this.faceTurnX * 0.75 + side * (22 + Math.sin(cycle * Math.PI * 2) * 1.5);
+        const ty = headPt.y + 8 + cycle * 22;
+        const r = (4.2 + 1.8 * Math.sin(cycle * Math.PI)) * (0.8 + 0.3 * ftFx.cryAmt);
+        ctx.save();
+        ctx.translate(tx, ty);
+        ctx.globalAlpha = dropAlpha;
+        ctx.fillStyle = '#7be2ff';
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 1.45);
+        ctx.bezierCurveTo(r * 0.95, -r * 0.25, r * 1.05, r * 0.95, 0, r * 1.15);
+        ctx.bezierCurveTo(-r * 1.05, r * 0.95, -r * 0.95, -r * 0.25, 0, -r * 1.45);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
     }
 
     // 1b) Orbiting golden dizzy stars halo above the head when shaken dizzy!
@@ -9184,7 +9241,13 @@ export class KuroCatEngine {
       this.idleAct && this.idleAct.kind === 'slowBlink'
         ? 0.92 * Math.sin(Math.max(0, Math.min(1, (nowEye - this.idleAct.t0) / this.idleAct.dur)) * Math.PI)
         : 0;
-    const blinkVal = Math.max(this.isBlinking ? 1 - Math.abs(this.blinkProgress - 1) : 0, slowBlinkVal);
+    const ftEye = !this.privacyMode && !this.asleep ? this.faceTrackingFrame : null;
+    const blinkVal = Math.max(
+      this.isBlinking ? 1 - Math.abs(this.blinkProgress - 1) : 0,
+      slowBlinkVal,
+      ftEye && ftEye.blinkAmt > 0.35 ? ftEye.blinkAmt : 0,
+      ftEye ? ftEye.sleepyAmt * 0.62 : 0,
+    );
     const yawnClose = Math.min(1, this.yawnAmount * 1.45);
     const stretchClose = Math.min(1, this.stretchAmount * 1.25);
     const groomClose = Math.min(0.85, this.groomAmount * 0.95);
@@ -9198,9 +9261,15 @@ export class KuroCatEngine {
       stretchClose,
       groomClose,
     );
-    const curious = Math.min(1, this.curiousAmount);
+    const curious = Math.min(
+      1,
+      Math.max(this.curiousAmount, ftEye ? Math.max(ftEye.surprisedAmt, ftEye.cryAmt * 0.5) : 0),
+    );
     const scruff = Math.min(1, this.scruffAmount);
-    const cross = this.crossAmount;
+    const cross = Math.max(
+      this.crossAmount,
+      ftEye ? Math.max(ftEye.angryAmt, ftEye.poutAmt * 0.65) : 0,
+    );
 
     // Exact measured eye spacing & size from original 0.3s & 10.6s!
     const eyeXs = isRagdoll ? [cx - 24.5, cx + 24.5] : [cx - 23.0, cx + 23.0];
@@ -9225,7 +9294,7 @@ export class KuroCatEngine {
       }
 
       // Cozy squeezed-shut happy arcs during big yawn or satisfying stretch!
-      const forceOpen = this.boopCrossEye > 0.05 || this.dizzyAmount > 0.05;
+      const forceOpen = this.boopCrossEye > 0.05 || this.dizzyAmount > 0.05 || cross > 0.25;
       if (!forceOpen && (yawnClose > 0.48 || stretchClose > 0.52)) {
         ctx.strokeStyle = isRagdoll ? '#212533' : '#d4f044';
         ctx.lineWidth = 3.0;
@@ -9238,8 +9307,13 @@ export class KuroCatEngine {
         continue;
       }
 
-      // Extra blissful upturned happy smile arcs when getting chin scratches or enjoying a Churu treat!
-      if (!forceOpen && (this.treatBlissAmt > 0.36 || (this.chinAmount > 0.36 && blinkVal < 0.3))) {
+      // Extra blissful upturned happy smile arcs when getting chin scratches, enjoying a Churu treat, or smiling on camera!
+      if (
+        !forceOpen &&
+        (this.treatBlissAmt > 0.36 ||
+          Boolean(ftEye && ftEye.happyAmt > 0.56) ||
+          (this.chinAmount > 0.36 && blinkVal < 0.3))
+      ) {
         ctx.strokeStyle = isRagdoll ? '#212533' : '#d4f044';
         ctx.lineWidth = 2.9;
         ctx.lineCap = 'round';

@@ -11,6 +11,8 @@ import {
   type TailKeyMode,
 } from './tailKeyTypes';
 import type { KuroCatEngine, PeekEdge } from './catEngine';
+import { LocalFaceTracker } from './faceTracker';
+import type { FaceTrackingVisualFrame } from './faceExpressionClassifier';
 import { catAudio } from './audio';
 import {
   AgentCompanionController,
@@ -235,6 +237,7 @@ interface AppSettings {
   tabletMode?: 'auto' | 'mouse' | 'tablet';
   gamepadMode?: 'auto' | 'off' | 'on';
   eyeGazeMode?: 'screen' | 'window';
+  faceTrackingEnabled?: boolean;
   hoverFadeMode?: 'off' | 'ctrl' | 'locked';
   fpsCap?: number;
   language?: string;
@@ -397,6 +400,7 @@ let settings: AppSettings = {
   tabletMode: 'auto',
   gamepadMode: 'auto',
   eyeGazeMode: 'screen',
+  faceTrackingEnabled: false,
   hoverFadeMode: 'off',
   fpsCap: 0,
   language: 'auto',
@@ -539,6 +543,64 @@ const interactiveSceneHost = new InteractiveSceneHost(activityRegistry, {
 });
 let lastSkillPetReactAt = 0;
 let lastSkillPetSfxAt = 0;
+let latestFaceTrackingFrame: FaceTrackingVisualFrame | null = null;
+let petHiddenForCamera = false;
+let faceTrackingWasStarting = false;
+
+const localFaceTracker = new LocalFaceTracker({
+  onFrame: (frame) => {
+    latestFaceTrackingFrame = frame;
+    engine3d?.setFaceTrackingFrame(frame);
+    engine?.setFaceTrackingFrame(frame);
+  },
+  onStatus: (status, detail) => {
+    if (status === 'starting') {
+      faceTrackingWasStarting = true;
+      return;
+    }
+    if (status === 'active') {
+      if (faceTrackingWasStarting) {
+        faceTrackingWasStarting = false;
+        showUpdateToast('📷 Face & Eye Tracking aktif (100% lokal)', {
+          autoHideMs: 2800,
+          kind: 'transient',
+        });
+      }
+      return;
+    }
+    if (status === 'off') {
+      faceTrackingWasStarting = false;
+      return;
+    }
+    if (status === 'error') {
+      faceTrackingWasStarting = false;
+      const errText = detail || 'Gagal mengaktifkan kamera lokal.';
+      showUpdateToast(`📷 ${errText}`, {
+        autoHideMs: 5500,
+        kind: 'transient',
+      });
+      if (settings.faceTrackingEnabled) {
+        void applySettingsPatch({ faceTrackingEnabled: false });
+      }
+    }
+  },
+});
+
+function syncFaceTrackingRuntime(allowCameraStart = true): void {
+  const shouldRun =
+    Boolean(settings.faceTrackingEnabled) &&
+    !displaySleeping &&
+    !petHiddenForCamera &&
+    !pausedGuardActive;
+  if (!shouldRun) {
+    void localFaceTracker.setEnabled(false);
+    return;
+  }
+  localFaceTracker.setPaused(Boolean(privacyActive));
+  if (allowCameraStart) {
+    void localFaceTracker.setEnabled(true);
+  }
+}
 
 function triggerSkillPetReaction(action: string, durationMs = 2400): void {
   if (
@@ -8022,6 +8084,7 @@ function syncEngine3DState(): void {
   engine3d.setCompanionHabits(latestCompanionHabits);
   engine3d.setNightLampActive(companionNightLampActive, false);
   engine3d.setEyeGazeMode(settings.eyeGazeMode === 'window' ? 'window' : 'screen');
+  engine3d.setFaceTrackingFrame(latestFaceTrackingFrame);
   // Win7 ULW composites via offscreen readback (~30 FPS max); cap 3D FPS to 30 and
   // clamp software WebGL (SwiftShader) DPR to 1.0 so CPU/GPU stay lean with zero wasted frames.
   engine3d.setMaxDprCap(isWin7Ulw && engine3d.isSoftwareRenderer() ? 1.0 : 1.25);
@@ -8121,6 +8184,7 @@ function syncEngine2DState(): void {
   engine.setSantaHatVisible(isSantaHatActive());
   engine.setChristmasScarfVisible(isChristmasScarfActive());
   engine.setEyeGazeMode(eyeGazeMode);
+  engine.setFaceTrackingFrame(latestFaceTrackingFrame);
   engine.setFpsCap(fpsCapNum);
   engine.setPeekEdge(currentPeekEdge);
   engine.setPeekPreview(currentPeekPreviewEdge);
@@ -8926,7 +8990,7 @@ let adminStatus: { supported: boolean; elevated: boolean; captureExclusionSuppor
   elevated: false,
 };
 
-function syncMenuUI(): void {
+function syncMenuUI(opts?: { deferCameraStart?: boolean }): void {
   setActiveLocale(settings.language, resolvedBackendLocale);
   applyDomTranslations();
   lastLampClosePillW = 0;
@@ -9006,6 +9070,7 @@ function syncMenuUI(): void {
       const el = document.getElementById(id);
       if (el) el.textContent = on ? '✓' : '';
     };
+    setCheck('chk-face-tracking', Boolean(settings.faceTrackingEnabled));
     setCheck('chk-privacy', settings.privacyPasswordGuard !== false);
     setCheck('chk-hide-from-capture', Boolean(settings.hideFromCapture));
     const btnHideFromCapture = document.getElementById('btn-hide-from-capture') as HTMLButtonElement | null;
@@ -9296,6 +9361,7 @@ function syncMenuUI(): void {
   engine?.setTailKeyConfig(tailMode, tailIds);
   engine?.setEyeGazeMode(eyeGazeMode);
   engine3d?.setEyeGazeMode(eyeGazeMode);
+  syncFaceTrackingRuntime(!opts?.deferCameraStart);
   engine?.setFpsCap(fpsCapNum);
   engine3d?.setFpsCap(isWin7Ulw ? 30 : fpsCapNum);
   if (!sliderDragging) {
@@ -9579,7 +9645,7 @@ async function applySettingsPatch(patch: Partial<AppSettings>): Promise<void> {
     'headphoneMode' in patch;
   const seq = ++settingsPatchSeq;
   settings = { ...settings, ...patch };
-  syncMenuUI();
+  syncMenuUI({ deferCameraStart: true });
   if (prevCatBreed !== settings.catBreed) {
     desktopVisit?.onHostBreedChanged(settings.catBreed);
     companionDirector?.onCatChanged();
@@ -10969,12 +11035,14 @@ async function bootstrap(): Promise<void> {
   });
   syncTeaserWandSnapshotToBackend();
   window.addEventListener('beforeunload', () => {
+    localFaceTracker.dispose();
     if (teaserWandController?.isActive()) {
       teaserWandController.dispose();
     }
   });
   if (import.meta.hot) {
     import.meta.hot.dispose(() => {
+      localFaceTracker.dispose();
       if (teaserWandController?.isActive()) {
         teaserWandController.dispose();
       }
@@ -11579,6 +11647,7 @@ async function bootstrap(): Promise<void> {
     }
     engine?.setPrivacyMode(privacyActive);
     engine3d?.setPrivacyMode(privacyActive);
+    syncFaceTrackingRuntime();
     agentCompanion.setPrivacyMode(privacyActive);
     askBubbleController?.setPrivacyMode(privacyActive);
     // Keep Piano Mode active across password fields (#302): politely close eyes, pause
@@ -11620,9 +11689,12 @@ async function bootstrap(): Promise<void> {
   };
 
   await listen<boolean>('kuro-pet-visibility', (ev) => {
-    if (!Boolean(ev.payload)) {
+    const visible = Boolean(ev.payload);
+    petHiddenForCamera = !visible;
+    if (!visible) {
       cleanupTransientPetOverlays();
     }
+    syncFaceTrackingRuntime();
   });
 
   await listen<string>('kuro-skill-host-closed', (ev) => {
@@ -11648,6 +11720,7 @@ async function bootstrap(): Promise<void> {
     if (pausedGuardActive) {
       cleanupTransientPetOverlays();
     }
+    syncFaceTrackingRuntime();
     syncPianoRhythmKeyboardCapture();
     syncSkillDockState();
   });
@@ -11665,6 +11738,7 @@ async function bootstrap(): Promise<void> {
     const sleeping = Boolean(ev.payload);
     if (displaySleeping === sleeping) return;
     displaySleeping = sleeping;
+    syncFaceTrackingRuntime();
     fishingController?.onDisplaySleep?.(sleeping);
     engine?.setDisplaySleeping(sleeping);
     engine3d?.setDisplaySleeping(sleeping);
@@ -13106,6 +13180,9 @@ async function bootstrap(): Promise<void> {
       case 'feed-treat':
         closeContextMenu();
         startTreatModeDesktop(settings.treatFlavor);
+        break;
+      case 'toggle-face-tracking':
+        void applySettingsPatch({ faceTrackingEnabled: !settings.faceTrackingEnabled });
         break;
       case 'toggle-privacy':
         void applySettingsPatch({ privacyPasswordGuard: !(settings.privacyPasswordGuard !== false) });

@@ -35,11 +35,19 @@ jobs:
         with:
           workspaces: src-tauri
 
-      - name: Install frontend dependencies & build dist/
+      - name: Install frontend dependencies, build dist/, and run Face Tracking audit tests
         shell: pwsh
         run: |
           npm ci
           npm run build
+          node scripts/test-face-tracking.mjs
+          if (-not (Test-Path "dist/models/mediapipe/face_landmarker.task")) {
+            throw "OFFLINE ASSET GATE FAILED: dist/models/mediapipe/face_landmarker.task missing!"
+          }
+          if (-not (Test-Path "dist/models/mediapipe/vision_wasm_internal.wasm")) {
+            throw "OFFLINE ASSET GATE FAILED: dist/models/mediapipe/vision_wasm_internal.wasm missing!"
+          }
+          Write-Host "OFFLINE ASSET GATE PASSED: local MediaPipe model & WASM bundled" -ForegroundColor Green
 
       - name: Run Rust unit tests (offline-lock + Antigravity & Gemini CLI hooks)
         shell: pwsh
@@ -93,11 +101,12 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          name: "KuroCat Local ${{ github.ref_name }} (100% Offline Windows x64 + Antigravity & Gemini CLI)"
+          name: "KuroCat Local ${{ github.ref_name }} (100% Offline Windows x64 + Camera Face Tracking + Antigravity & Gemini CLI)"
           body: |
             ## KuroCat Local Edition (`${{ github.ref_name }}`)
             - **100% Open-Source & Offline (Zero External Network)**: Built transparently on GitHub Actions from audited MIT source (`v5.2.7` base).
             - **Zero Telemetry / Zero Auto-Updater**: No `winhttp.dll` import, no `kurocat.org` / `cnb.cool` pings, no outbound WebSocket, strict offline WebView2 CSP.
+            - **100% Local Camera Face & Eye Tracking (Opt-In, OFF by default)**: Real-time eye gaze, head pose, live blinking, and 6 facial expressions (happy, angry, pout, cry with animated teardrops, surprised, sleepy) powered by bundled offline MediaPipe FaceLandmarker (`audio: false`, microphone always denied).
             - **Native Antigravity & Gemini CLI Integration**: Local loopback MCP (`127.0.0.1:27420`) + safe protojson Hooks.
 
             ### 1-Click Install / Reinstall (Windows PowerShell)

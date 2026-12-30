@@ -46,6 +46,7 @@ struct TrayCheckHandles {
     desktop_hud_hidden: CheckMenuItem<Wry>,
     key_bubbles: CheckMenuItem<Wry>,
     privacy_guard: CheckMenuItem<Wry>,
+    face_tracking: CheckMenuItem<Wry>,
     hide_from_capture: Option<CheckMenuItem<Wry>>,
     sound_toggle: CheckMenuItem<Wry>,
     idle_purr_toggle: CheckMenuItem<Wry>,
@@ -296,6 +297,7 @@ pub fn sync_checkmarks(s: &AppSettings) {
         let _ = h.desktop_hud_hidden.set_checked(s.desktop_hud_mode == "hidden");
         let _ = h.key_bubbles.set_checked(s.show_key_bubbles);
         let _ = h.privacy_guard.set_checked(s.privacy_password_guard);
+        let _ = h.face_tracking.set_checked(s.face_tracking_enabled);
         if let Some(ref item) = h.hide_from_capture {
             let _ = item.set_checked(s.hide_from_capture);
         }
@@ -518,6 +520,14 @@ fn build_tray_menu(
         t(lang, "tray.privacy_guard"),
         true,
         initial.privacy_password_guard,
+        None::<&str>,
+    )?;
+    let face_tracking = CheckMenuItem::with_id(
+        app,
+        "face_tracking",
+        "Camera Face & Eye Tracking (100% Local)",
+        true,
+        initial.face_tracking_enabled,
         None::<&str>,
     )?;
     let hide_from_capture = if crate::capture_exclusion_supported() {
@@ -973,6 +983,7 @@ fn build_tray_menu(
         &tail_menu,
         &appearance_sep,
         &privacy_guard,
+        &face_tracking,
     ];
     if let Some(ref item) = hide_from_capture {
         appearance_items.push(item);
@@ -1102,6 +1113,7 @@ fn build_tray_menu(
         desktop_hud_hidden,
         key_bubbles,
         privacy_guard,
+        face_tracking,
         hide_from_capture,
         sound_toggle,
         idle_purr_toggle,
@@ -1615,6 +1627,17 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                     let updated = {
                         let mut s = state.settings.lock().unwrap();
                         s.privacy_password_guard = !s.privacy_password_guard;
+                        crate::config::save_settings(&s);
+                        s.clone()
+                    };
+                    sync_checkmarks(&updated);
+                    let _ = app.emit("kuro-settings", updated);
+                }
+                "face_tracking" => {
+                    let updated = {
+                        let mut s = state.settings.lock().unwrap();
+                        s.face_tracking_enabled = !s.face_tracking_enabled;
+                        crate::set_face_tracking_camera_allowed(s.face_tracking_enabled);
                         crate::config::save_settings(&s);
                         s.clone()
                     };

@@ -2,6 +2,8 @@ node_modules/
 .cache/
 dist/
 dist-web/
+public/models/mediapipe/vision_wasm_*.js
+public/models/mediapipe/vision_wasm_*.wasm
 src-tauri/target/
 src-tauri/target-win7/
 src-kylin/target/

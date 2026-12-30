@@ -1666,7 +1666,54 @@ pub struct AppState {
 /// and V8 size-optimized heap switches (`--js-flags="--max-old-space-size=40 --optimize-for-size"`).
 /// IMPORTANT: Must match `src-tauri/tauri.conf.json`'s `additionalBrowserArgs` byte-for-byte;
 /// otherwise Windows WebView2 rejects creating the 2nd ("menu") window with HRESULT 0x8007139F.
-pub(crate) const WEBVIEW_BROWSER_ARGS: &str = "--autoplay-policy=no-user-gesture-required --disable-background-networking --disable-sync --disable-extensions --disable-gpu-shader-disk-cache --disable-component-update --disable-default-apps --disable-domain-reliability --disable-speech-api --disable-print-preview --disable-metrics --disable-metrics-reporting --disable-breakpad --no-pings --renderer-process-limit=1 --num-raster-threads=1 --disk-cache-size=1048576 --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-features=Translate,BackForwardCache,MediaRouter,OptimizationHints,CalculateNativeWinOcclusion,SpareRendererForSitePerProcess,SpellCheck,AutofillServerCommunication,AudioServiceOutOfProcess,GlobalMediaControls,HardwareMediaKeyHandling,MediaSessionService,PictureInPicture,LiveCaption,HeavyAdIntervention,InterestFeedContentSuggestions,OptimizationTargetPrediction --js-flags=\"--max-old-space-size=40 --optimize-for-size\"";
+pub(crate) const WEBVIEW_BROWSER_ARGS: &str = "--autoplay-policy=no-user-gesture-required --disable-background-networking --disable-sync --disable-extensions --disable-gpu-shader-disk-cache --disable-component-update --disable-default-apps --disable-domain-reliability --disable-speech-api --disable-print-preview --disable-metrics --disable-metrics-reporting --disable-breakpad --no-pings --renderer-process-limit=1 --num-raster-threads=1 --disk-cache-size=1048576 --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-features=Translate,BackForwardCache,MediaRouter,OptimizationHints,CalculateNativeWinOcclusion,SpareRendererForSitePerProcess,SpellCheck,AutofillServerCommunication,AudioServiceOutOfProcess,GlobalMediaControls,HardwareMediaKeyHandling,MediaSessionService,PictureInPicture,LiveCaption,HeavyAdIntervention,InterestFeedContentSuggestions,OptimizationTargetPrediction --js-flags=\"--max-old-space-size=160 --optimize-for-size\"";
+
+static FACE_TRACKING_CAMERA_ALLOWED: AtomicBool = AtomicBool::new(false);
+
+pub(crate) fn set_face_tracking_camera_allowed(allowed: bool) {
+    FACE_TRACKING_CAMERA_ALLOWED.store(allowed, Ordering::SeqCst);
+}
+
+/// Native Windows WebView2 permission gate:
+/// - Grants `CAMERA` ONLY when the user explicitly enabled `faceTrackingEnabled` (default OFF).
+/// - Always denies `MICROPHONE` (audio is never requested or used).
+#[cfg(windows)]
+pub(crate) fn win_attach_camera_permission_gate(win: &tauri::WebviewWindow) {
+    let _ = win.with_webview(move |wv| {
+        use webview2_com::Microsoft::Web::WebView2::Win32::{
+            COREWEBVIEW2_PERMISSION_KIND, COREWEBVIEW2_PERMISSION_KIND_CAMERA,
+            COREWEBVIEW2_PERMISSION_KIND_MICROPHONE, COREWEBVIEW2_PERMISSION_STATE_ALLOW,
+            COREWEBVIEW2_PERMISSION_STATE_DENY,
+        };
+        use webview2_com::PermissionRequestedEventHandler;
+        unsafe {
+            if let Ok(core) = wv.controller().CoreWebView2() {
+                let mut token: i64 = 0;
+                let _ = core.add_PermissionRequested(
+                    &PermissionRequestedEventHandler::create(Box::new(|_, args| {
+                        let Some(args) = args else {
+                            return Ok(());
+                        };
+                        let mut kind = COREWEBVIEW2_PERMISSION_KIND::default();
+                        args.PermissionKind(&mut kind)?;
+                        if kind == COREWEBVIEW2_PERMISSION_KIND_CAMERA {
+                            let state = if FACE_TRACKING_CAMERA_ALLOWED.load(Ordering::SeqCst) {
+                                COREWEBVIEW2_PERMISSION_STATE_ALLOW
+                            } else {
+                                COREWEBVIEW2_PERMISSION_STATE_DENY
+                            };
+                            args.SetState(state)?;
+                        } else if kind == COREWEBVIEW2_PERMISSION_KIND_MICROPHONE {
+                            args.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY)?;
+                        }
+                        Ok(())
+                    })),
+                    &mut token,
+                );
+            }
+        }
+    });
+}
 
 const SIDE_MENU_IDLE_DESTROY_SECS: u64 = 10;
 
@@ -2526,6 +2573,7 @@ async fn update_settings(app: AppHandle, mut patch: AppSettings) -> Result<AppSe
         }
 
         state.mcp_enabled.store(patch.mcp_enabled, Ordering::Relaxed);
+        set_face_tracking_camera_allowed(patch.face_tracking_enabled);
         mcp::set_ask_enabled(patch.mcp_enabled && patch.ask_bubble_enabled);
         input_hook::set_expression_hotkeys_enabled(patch.expression_hotkeys);
         if patch.pause_hotkey != prev_pause_hotkey {
@@ -14061,6 +14109,9 @@ pub fn run() {
             // avoiding the `Regular -> Accessory` Space-1 pinning race (#228).
 
             if let Some(win) = app.get_webview_window("main") {
+                set_face_tracking_camera_allowed(s.face_tracking_enabled);
+                #[cfg(windows)]
+                win_attach_camera_permission_gate(&win);
                 let stage_handle = handle.clone();
                 win.on_window_event(move |event| match event {
                     tauri::WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
@@ -16478,7 +16529,7 @@ mod side_menu_layout_tests {
             "SpareRendererForSitePerProcess",
             "SpellCheck",
             "AutofillServerCommunication",
-            "--js-flags=\"--max-old-space-size=40 --optimize-for-size\"",
+            "--js-flags=\"--max-old-space-size=160 --optimize-for-size\"",
         ] {
             assert!(
                 main_args.contains(required_flag),
@@ -16513,7 +16564,7 @@ mod side_menu_layout_tests {
             assert!(
                 parsed
                     .iter()
-                    .any(|a| a == "--js-flags=--max-old-space-size=40 --optimize-for-size"),
+                    .any(|a| a == "--js-flags=--max-old-space-size=160 --optimize-for-size"),
                 "CommandLineToArgvW must decode --js-flags into one combined V8 flag string; got: {parsed:?}"
             );
             assert!(

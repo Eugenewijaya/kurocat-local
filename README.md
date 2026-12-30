@@ -18,6 +18,27 @@ Fork independen berlisensi **MIT** dari kode sumber publik [qianyiai/KuroCat](ht
 | **WebView2 CSP** | `csp: null` | **Strict Offline CSP** di `tauri.conf.json` (hanya `self`, `ipc:`, `127.0.0.1:27420/27421`, `data:`, `blob:`) |
 | **Pemindaian File Startup** | Membaca `~/.cursor/hooks.json` saat startup | **Dinonaktifkan** — tidak menyentuh konfigurasi aplikasi lain secara otomatis |
 | **Jalur Komunikasi Aktif** | Loopback + server eksternal | **Hanya loopback lokal `127.0.0.1:27420`** (dengan proteksi CSRF `Origin` & DNS Rebinding `Host` `403 Forbidden`) |
+| **Camera Face & Eye Tracking** | Tidak tersedia | **100% Offline & Opt-In** (OFF secara default) — MediaPipe FaceLandmarker WASM + model `.task` dibundel lokal, video-only (`audio: false`, mikrofon selalu ditolak), frame hanya di RAM |
+
+---
+
+## Fitur Baru: Camera Face & Eye Tracking (100% Offline / Lokal)
+
+Aktifkan secara opsional lewat **Klik kanan kucing → Appearance → Camera Face & Eye Tracking (Local)** atau dari **System Tray → Appearance → Camera Face & Eye Tracking (100% Local)**.
+
+- **Arah Mata & Pose Kepala Real-time**: Pupil mata, kedipan (*blink*), serta arah toleh/miring kepala kucing (mode **3D** & **2D**) mengikuti mata dan kepala Anda lewat webcam.
+- **Deteksi Ekspresi Wajah Lokal (MediaPipe 52 ARKit Blendshapes + Iris Landmarks)**:
+  - 😊 **Senyum / Happy** — mata melengkung senang `◠`, pipi merona, telinga terangkat.
+  - 😠 **Marah / Angry** — alis menukik, telinga *airplane*, tanda `💢`, mulut mendesis.
+  - 😤 **Cemberut / Kesal (Pout)** — tatapan cemberut menggemaskan + kepala sedikit miring.
+  - 😢 **Sedih / Nangis (Cry)** — telinga layu, getaran halus, animasi tetesan air mata berkilau.
+  - 😮 **Kaget / Penasaran (Surprised)** — mata membulat lebar + mulut terbuka `O`.
+  - 😴 **Ngantuk (Sleepy)** — kelopak mata berat saat mata terpejam >= 450ms atau menguap (kedipan normal 150ms tidak memicu ngantuk).
+- **Jaminan Privasi Ketat**:
+  - **OFF secara default** (strict opt-in). Saat OFF, engine MediaPipe tidak dimuat sama sekali.
+  - **Video-only (`audio: false`)**: permission gate native WebView2 di Rust selalu **menolak mikrofon** dan hanya mengizinkan kamera saat toggle aktif.
+  - **100% On-Device**: model `face_landmarker.task` (Apache-2.0) dan WASM dibundel di dalam aplikasi — nol request ke internet/CDN.
+  - **Auto-Pause & Instant LED Off**: otomatis berhenti saat password privacy guard aktif, kucing disembunyikan, layar sleep, atau aplikasi ditutup.
 
 ---
 
@@ -66,10 +87,11 @@ git clone https://github.com/Eugenewijaya/kurocat-local.git
 cd kurocat-local
 npm ci
 npm run build
+node scripts/test-face-tracking.mjs
 cargo test --manifest-path src-tauri/Cargo.toml
 npx tauri build --bundles nsis
 ```
 
 ## Lisensi & Atribusi
 
-Dirilis di bawah [Lisensi MIT](./LICENSE). Berdasarkan kode sumber terbuka [qianyiai/KuroCat](https://github.com/qianyiai/KuroCat) oleh Kevin Hao & KuroCat Contributors (MIT License).
+Dirilis di bawah [Lisensi MIT](./LICENSE). Berdasarkan kode sumber terbuka [qianyiai/KuroCat](https://github.com/qianyiai/KuroCat) oleh Kevin Hao & KuroCat Contributors (MIT License). Model lokal MediaPipe Face Landmarker (`@mediapipe/tasks-vision`) berlisensi Apache-2.0 dari Google.

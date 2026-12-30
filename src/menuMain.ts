@@ -183,6 +183,7 @@ interface AppSettings {
   tabletMode?: 'auto' | 'mouse' | 'tablet';
   gamepadMode?: 'auto' | 'off' | 'on';
   eyeGazeMode?: 'screen' | 'window';
+  faceTrackingEnabled?: boolean;
   hoverFadeMode?: 'off' | 'ctrl' | 'locked';
   fpsCap?: number;
   language?: string;
@@ -384,6 +385,7 @@ let settings: AppSettings = {
   tabletMode: 'auto',
   gamepadMode: 'auto',
   eyeGazeMode: 'screen',
+  faceTrackingEnabled: false,
   hoverFadeMode: 'off',
   fpsCap: 0,
   language: 'auto',
@@ -2862,6 +2864,7 @@ function syncUI(): void {
   });
 
   setToggleSwitch('sw-privacy', settings.privacyPasswordGuard !== false);
+  setToggleSwitch('sw-face-tracking', Boolean(settings.faceTrackingEnabled));
   setToggleSwitch('sw-hide-from-capture', Boolean(settings.hideFromCapture));
   const swHideFromCaptureEl = document.getElementById('sw-hide-from-capture');
   if (swHideFromCaptureEl) {
@@ -3724,6 +3727,9 @@ async function bootstrap(): Promise<void> {
       switch (target.dataset.action) {
         case 'toggle-privacy':
           void applySettingsPatch({ privacyPasswordGuard: !(settings.privacyPasswordGuard !== false) });
+          break;
+        case 'toggle-face-tracking':
+          void applySettingsPatch({ faceTrackingEnabled: !Boolean(settings.faceTrackingEnabled) });
           break;
         case 'toggle-hide-from-capture':
           void applySettingsPatch({ hideFromCapture: !settings.hideFromCapture });

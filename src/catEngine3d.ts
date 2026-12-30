@@ -23,6 +23,7 @@ import type { PetInteractionEvent, PetTapZone } from './petInteraction';
 import { catAudio, sampleTailYowlMouth } from './audio';
 import { CastHandover, disposeSharedActorLayer } from './siameseHandover';
 import { castContact, isCastSkin } from './handoverLite/cast';
+import type { FaceTrackingVisualFrame } from './faceExpressionClassifier';
 import siameseYowl from './handoverLite/yowl.json';
 import { HandoverStage, type HandoverStageHost } from './handoverStage';
 import { TREAT_FLAVORS, type TreatFlavor, type TreatPhase, type TreatStatusSnapshot } from './treatTypes';
@@ -2095,6 +2096,8 @@ export class KuroCatEngine3D {
 
   private readonly angerSprite: THREE.Sprite;
   private readonly dizzyStars: THREE.Sprite[] = [];
+  private readonly cryTearSprites: THREE.Sprite[] = [];
+  private faceTrackingFrame: FaceTrackingVisualFrame | null = null;
   private readonly popups: Popup3D[] = [];
   private readonly fxList: Fx3D[] = [];
   private readonly petMeshes: THREE.Object3D[] = [];
@@ -3142,6 +3145,22 @@ export class KuroCatEngine3D {
       star.visible = false;
       this.scene.add(star);
       this.dizzyStars.push(star);
+    }
+
+    for (let i = 0; i < 2; i++) {
+      const tear = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: getFxTexture('sweat'),
+          color: new THREE.Color(0x7be2ff),
+          depthTest: false,
+          transparent: true,
+          opacity: 0.92,
+        }),
+      );
+      tear.renderOrder = 47;
+      tear.visible = false;
+      this.scene.add(tear);
+      this.cryTearSprites.push(tear);
     }
 
     // 12) Sculpted 3D Churu Squeeze-Tube Cat Treat ("喂猫条") — lazily built on first startTreatMode()
@@ -4818,6 +4837,14 @@ export class KuroCatEngine3D {
     }
   }
 
+  public setFaceTrackingFrame(frame: FaceTrackingVisualFrame | null): void {
+    const hadFrame = this.faceTrackingFrame !== null;
+    this.faceTrackingFrame = frame;
+    if (frame || hadFrame) {
+      this.wakeRendering();
+    }
+  }
+
   public setScreenGazeAnchor(anchor: ScreenGazeAnchorPoint | null): void {
     const next = anchor
       ? {
@@ -5806,6 +5833,7 @@ export class KuroCatEngine3D {
       this.angerSprite.visible = false;
       this.treatGroup.visible = false;
       for (const st of this.dizzyStars) st.visible = false;
+      for (const td of this.cryTearSprites) td.visible = false;
     }
   }
 
@@ -10951,8 +10979,19 @@ export class KuroCatEngine3D {
     }
 
     const duo = this.duoPose?.active ? this.duoPose : null;
-    const duoAngry = duo?.angry ?? 0;
-    const duoWide = duo?.wideEyes ?? 0;
+    const ft =
+      !duo &&
+      !this.privacyMode &&
+      !this.treatActive &&
+      !this.teaserWandVisualActive &&
+      !this.asleep &&
+      this.faceTrackingFrame
+        ? this.faceTrackingFrame
+        : null;
+    const ftAngry = ft ? Math.max(ft.angryAmt, ft.poutAmt * 0.65) : 0;
+    const ftWide = ft ? Math.max(ft.surprisedAmt, ft.cryAmt * 0.52) : 0;
+    const duoAngry = Math.max(duo?.angry ?? 0, ftAngry);
+    const duoWide = Math.max(duo?.wideEyes ?? 0, ftWide);
 
     let targetShift = 0;
     if (scruff > 0.08) targetShift = -this.scruffSwing * 0.19 * scruff;
@@ -11330,6 +11369,16 @@ export class KuroCatEngine3D {
       if (duo.headRoll !== undefined) targetRoll = duo.headRoll;
       if (duo.gazeX !== undefined) targetGazeX = duo.gazeX;
       if (duo.gazeY !== undefined) targetGazeY = duo.gazeY;
+    } else if (ft) {
+      // Smooth mirror-aligned eye gaze + head pose + expressive emotion accents
+      const cryTremble = ft.cryAmt > 0.15 ? Math.sin(t * 22) * 0.022 * ft.cryAmt : 0;
+      const poutCock = ft.poutAmt > 0.15 ? 0.13 * ft.poutAmt : 0;
+      const sadDroop = ft.cryAmt * 0.11 + ft.sleepyAmt * 0.08;
+      targetYaw = clamp(ft.headYaw + ft.gazeX * 0.14, -0.38, 0.38);
+      targetPitch = clamp(-0.02 + ft.headPitch + sadDroop - ft.happyAmt * 0.05 - ft.surprisedAmt * 0.06, -0.30, 0.28);
+      targetRoll = clamp(ft.headRoll + poutCock + cryTremble, -0.32, 0.32);
+      targetGazeX = clamp(ft.gazeX, -1, 1);
+      targetGazeY = clamp(ft.gazeY - ft.cryAmt * 0.18, -1, 1);
     }
 
     const twHeadCounterPitch = twPose.headPitch * twW * (1 - chinRest);
@@ -11402,8 +11451,10 @@ export class KuroCatEngine3D {
     }
 
     // Sync 3D yawn & angry "老吴~" feline mouth
-    const effYowl = Math.max(this.tailYowlAmt, duo?.yowlMouth ?? 0);
-    const mouthOpen = Math.max(this.yawnAmt, effYowl);
+    const ftYowl = ft && ft.angryAmt > 0.42 ? ft.mouthOpen * 0.88 * ft.angryAmt : 0;
+    const ftSurprisedMouth = ft && ft.surprisedAmt > 0.35 ? Math.max(0.32, ft.mouthOpen) * ft.surprisedAmt * 0.78 : 0;
+    const effYowl = Math.max(this.tailYowlAmt, duo?.yowlMouth ?? 0, ftYowl);
+    const mouthOpen = Math.max(this.yawnAmt, effYowl, ftSurprisedMouth);
     if (mouthOpen > 0.04) {
       const y = Math.min(1, mouthOpen);
       const isYowl = effYowl > this.yawnAmt;
@@ -11497,12 +11548,19 @@ export class KuroCatEngine3D {
     const gazeY = this.sGazeY.step(targetGazeY, dt);
 
     // 6) Compact ears: perk when curious, fold flat sideways into airplane ears when cross, press down when grooming!
-    const duoAirplane = duo?.airplaneEars ?? 0;
+    const duoAirplane = Math.max(
+      duo?.airplaneEars ?? 0,
+      ft ? Math.max(ft.angryAmt * 0.92, ft.poutAmt * 0.55) : 0,
+    );
     const effEarCross = Math.max(cross, duoAirplane);
+    const ftEarMod = ft
+      ? ft.surprisedAmt * 0.24 + ft.happyAmt * 0.14 - ft.cryAmt * 0.44 - ft.sleepyAmt * 0.18
+      : 0;
     const earTarget =
       0.12 * this.excite * (1 - cross) +
       0.16 * curious +
       0.08 * this.thinkAmt +
+      ftEarMod +
       0.14 * peek * (0.4 + 0.6 * this.peekHover) * (1 - this.privacyClose) +
       (this.treatActive && (this.treatPhase === 'tracking' || this.treatPhase === 'approach') ? 0.16 : 0) -
       0.20 * this.treatBlissAmt -
@@ -11577,6 +11635,10 @@ export class KuroCatEngine3D {
     if (act && act.kind === 'slowBlink') {
       blinkClose = Math.max(blinkClose, Math.sin(actU * Math.PI));
     }
+    if (ft) {
+      // Live blink sync with user's webcam blink + cozy sleepy lid droop
+      blinkClose = Math.max(blinkClose, ft.blinkAmt > 0.35 ? ft.blinkAmt : 0, ft.sleepyAmt * 0.62);
+    }
     const dozeClose = this.dozeLidClose;
     const yawnClose = Math.min(1, this.yawnAmt * 1.45);
     const stretchClose = Math.min(1, this.stretchAmt * 1.25);
@@ -11588,6 +11650,7 @@ export class KuroCatEngine3D {
       !isSleepOrPrivacy &&
       !forceOpenEye &&
       (Boolean(duo?.happyArc) ||
+        Boolean(ft && ft.happyAmt > 0.56) ||
         yawnClose > 0.48 ||
         stretchClose > 0.52 ||
         this.treatBlissAmt > 0.36 ||
@@ -11605,6 +11668,7 @@ export class KuroCatEngine3D {
     const blushGoal = Math.max(
       blushFloor,
       duo?.blush ?? 0,
+      ft ? Math.max(ft.happyAmt * 0.62, ft.poutAmt * 0.36, ft.cryAmt * 0.42) : 0,
       this.treatBlissAmt * 0.66,
       this.privacyClose > 0.25
         ? 0.46 * this.privacyClose
@@ -12716,10 +12780,16 @@ export class KuroCatEngine3D {
       }
     }
 
-    this.updateScreenEffects(dt, t, Math.max(cross, duo?.angerMark ?? 0), dizzy);
+    this.updateScreenEffects(
+      dt,
+      t,
+      Math.max(cross, duo?.angerMark ?? 0, ft ? ft.angryAmt : 0),
+      dizzy,
+      ft ? ft.cryAmt : 0,
+    );
   }
 
-  private updateScreenEffects(dt: number, t: number, cross: number, dizzy: number): void {
+  private updateScreenEffects(dt: number, t: number, cross: number, dizzy: number, cryAmt = 0): void {
     const isNaiwa = this.currentSkin?.id === 'naiwa';
     const angerMarkAmt = Math.max(cross, this.teaserWandGrumpyAmt);
     if (!isNaiwa && angerMarkAmt > 0.25) {
@@ -12731,6 +12801,27 @@ export class KuroCatEngine3D {
       this.angerSprite.scale.setScalar(0.30 * pulse * smoothstep(0.25, 0.65, angerMarkAmt));
     } else {
       this.angerSprite.visible = false;
+    }
+
+    if (!isNaiwa && cryAmt > 0.18 && !this.privacyMode) {
+      this.headMount.updateMatrixWorld(false);
+      const tearFade = smoothstep(0.18, 0.55, cryAmt);
+      for (let i = 0; i < this.cryTearSprites.length; i++) {
+        const td = this.cryTearSprites[i];
+        const side = i === 0 ? -1 : 1;
+        const cycle = (t * 1.15 + i * 0.48) % 1;
+        const dripY = -0.095 - cycle * 0.19;
+        const wobbleX = side * (0.245 + Math.sin(cycle * Math.PI * 2) * 0.012);
+        const dropAlpha = tearFade * Math.sin(cycle * Math.PI) * 0.92;
+        td.visible = dropAlpha > 0.04;
+        this.tmpFxPos.set(wobbleX, dripY, 0.54).applyMatrix4(this.headMount.matrixWorld);
+        td.position.copy(this.tmpFxPos);
+        const sc = (0.11 + 0.055 * Math.sin(cycle * Math.PI)) * (0.75 + 0.35 * cryAmt);
+        td.scale.set(sc * 0.85, sc * 1.25, 1);
+        (td.material as THREE.SpriteMaterial).opacity = dropAlpha;
+      }
+    } else {
+      for (const td of this.cryTearSprites) td.visible = false;
     }
 
     if (!isNaiwa && dizzy > 0.08 && !this.privacyMode) {

@@ -758,6 +758,9 @@ pub struct AppSettings {
     pub gamepad_mode: String,
     #[serde(default = "default_eye_gaze_mode")]
     pub eye_gaze_mode: String,
+    /// Opt-in 100% local camera face & eye tracking (OFF by default).
+    #[serde(default)]
+    pub face_tracking_enabled: bool,
     #[serde(default = "default_hover_fade_mode")]
     pub hover_fade_mode: String,
     #[serde(default = "default_fps_cap")]
@@ -833,6 +836,7 @@ impl Default for AppSettings {
             tablet_mode: default_tablet_mode(),
             gamepad_mode: default_gamepad_mode(),
             eye_gaze_mode: default_eye_gaze_mode(),
+            face_tracking_enabled: false,
             hover_fade_mode: default_hover_fade_mode(),
             fps_cap: default_fps_cap(),
             language: default_language(),
@@ -1881,5 +1885,26 @@ mod tests {
         assert_eq!(saved["hideFromCapture"].as_bool(), Some(true));
         let back: AppSettings = serde_json::from_value(saved).unwrap();
         assert!(back.hide_from_capture);
+    }
+
+    #[test]
+    fn face_tracking_enabled_defaults_to_false_and_round_trips() {
+        let mut s = AppSettings::default();
+        assert!(!s.face_tracking_enabled);
+
+        let mut json_val = serde_json::to_value(&s).unwrap();
+        assert_eq!(json_val["faceTrackingEnabled"].as_bool(), Some(false));
+
+        // Legacy settings.json without `faceTrackingEnabled` must deserialize to `false` (strict opt-in).
+        json_val.as_object_mut().unwrap().remove("faceTrackingEnabled");
+        let legacy: AppSettings = serde_json::from_value(json_val).unwrap();
+        assert!(!legacy.face_tracking_enabled);
+
+        // Enabling `face_tracking_enabled` round-trips cleanly.
+        s.face_tracking_enabled = true;
+        let saved = serde_json::to_value(&s).unwrap();
+        assert_eq!(saved["faceTrackingEnabled"].as_bool(), Some(true));
+        let back: AppSettings = serde_json::from_value(saved).unwrap();
+        assert!(back.face_tracking_enabled);
     }
 }
