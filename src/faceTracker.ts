@@ -62,6 +62,13 @@ export class LocalFaceTracker {
   private lastVideoTime = -1;
   private lastFaceSeenAt = 0;
   private status: FaceTrackerStatus = 'off';
+  private visibilityBound = false;
+  private readonly reusableSample: FaceLandmarkerSample = {
+    blendshapes: [],
+    landmarks: undefined,
+    transformationMatrix: undefined,
+    timestampMs: 0,
+  };
 
   constructor(callbacks: FaceTrackerCallbacks) {
     this.cb = callbacks;
@@ -80,6 +87,10 @@ export class LocalFaceTracker {
     this.paused = paused;
     if (!this.enabled) return;
     if (paused) {
+      if (this.rafId !== null) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
       this.emitStatus('paused');
       this.cb.onFrame(null);
     } else if (this.stream && this.landmarker) {
@@ -174,6 +185,7 @@ export class LocalFaceTracker {
 
       this.landmarker = landmarker;
       this.lastFaceSeenAt = performance.now();
+      this.bindVisibilityListener();
       this.emitStatus(this.paused ? 'paused' : 'active');
       if (!this.paused) {
         this.scheduleNextTick();
@@ -200,7 +212,32 @@ export class LocalFaceTracker {
     this.stop();
   }
 
+  private readonly handleVisibilityChange = (): void => {
+    if (!this.enabled || this.paused) return;
+    if (document.hidden) {
+      if (this.rafId !== null) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+    } else if (this.video && this.landmarker) {
+      this.scheduleNextTick();
+    }
+  };
+
+  private bindVisibilityListener(): void {
+    if (this.visibilityBound || typeof document === 'undefined') return;
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
+    this.visibilityBound = true;
+  }
+
+  private unbindVisibilityListener(): void {
+    if (!this.visibilityBound || typeof document === 'undefined') return;
+    document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+    this.visibilityBound = false;
+  }
+
   private cleanupResources(): void {
+    this.unbindVisibilityListener();
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
@@ -236,17 +273,14 @@ export class LocalFaceTracker {
 
   private scheduleNextTick(): void {
     if (this.rafId !== null || !this.enabled || this.paused) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
     this.rafId = requestAnimationFrame(this.tick);
   }
 
   private readonly tick = (nowMs: number): void => {
     this.rafId = null;
     if (!this.enabled || this.paused || !this.video || !this.landmarker) return;
-
-    if (typeof document !== 'undefined' && document.hidden) {
-      this.scheduleNextTick();
-      return;
-    }
+    if (typeof document !== 'undefined' && document.hidden) return;
 
     if (nowMs - this.lastInferAt >= SAMPLE_INTERVAL_MS && this.video.readyState >= 2) {
       const vt = this.video.currentTime;
@@ -258,13 +292,11 @@ export class LocalFaceTracker {
           const bsCats = result.faceBlendshapes?.[0]?.categories;
           if (bsCats && bsCats.length > 0) {
             this.lastFaceSeenAt = nowMs;
-            const sample: FaceLandmarkerSample = {
-              blendshapes: bsCats,
-              landmarks: result.faceLandmarks?.[0],
-              transformationMatrix: result.facialTransformationMatrixes?.[0]?.data,
-              timestampMs: nowMs,
-            };
-            const frame = this.smoother.update(sample, nowMs);
+            this.reusableSample.blendshapes = bsCats;
+            this.reusableSample.landmarks = result.faceLandmarks?.[0];
+            this.reusableSample.transformationMatrix = result.facialTransformationMatrixes?.[0]?.data;
+            this.reusableSample.timestampMs = nowMs;
+            const frame = this.smoother.update(this.reusableSample, nowMs);
             if (this.status !== 'active') this.emitStatus('active');
             this.cb.onFrame(frame);
           } else {

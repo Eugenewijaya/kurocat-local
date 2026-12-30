@@ -1666,7 +1666,7 @@ pub struct AppState {
 /// and V8 size-optimized heap switches (`--js-flags="--max-old-space-size=40 --optimize-for-size"`).
 /// IMPORTANT: Must match `src-tauri/tauri.conf.json`'s `additionalBrowserArgs` byte-for-byte;
 /// otherwise Windows WebView2 rejects creating the 2nd ("menu") window with HRESULT 0x8007139F.
-pub(crate) const WEBVIEW_BROWSER_ARGS: &str = "--autoplay-policy=no-user-gesture-required --disable-background-networking --disable-sync --disable-extensions --disable-gpu-shader-disk-cache --disable-component-update --disable-default-apps --disable-domain-reliability --disable-speech-api --disable-print-preview --disable-metrics --disable-metrics-reporting --disable-breakpad --no-pings --renderer-process-limit=1 --num-raster-threads=1 --disk-cache-size=1048576 --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-features=Translate,BackForwardCache,MediaRouter,OptimizationHints,CalculateNativeWinOcclusion,SpareRendererForSitePerProcess,SpellCheck,AutofillServerCommunication,AudioServiceOutOfProcess,GlobalMediaControls,HardwareMediaKeyHandling,MediaSessionService,PictureInPicture,LiveCaption,HeavyAdIntervention,InterestFeedContentSuggestions,OptimizationTargetPrediction --js-flags=\"--max-old-space-size=160 --optimize-for-size\"";
+pub(crate) const WEBVIEW_BROWSER_ARGS: &str = "--autoplay-policy=no-user-gesture-required --disable-background-networking --disable-sync --disable-extensions --disable-gpu-shader-disk-cache --disable-component-update --disable-default-apps --disable-domain-reliability --disable-speech-api --disable-print-preview --disable-metrics --disable-metrics-reporting --disable-breakpad --no-pings --renderer-process-limit=1 --num-raster-threads=1 --disk-cache-size=1048576 --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-features=Translate,BackForwardCache,MediaRouter,OptimizationHints,CalculateNativeWinOcclusion,SpareRendererForSitePerProcess,SpellCheck,AutofillServerCommunication,AudioServiceOutOfProcess,GlobalMediaControls,HardwareMediaKeyHandling,MediaSessionService,PictureInPicture,LiveCaption,HeavyAdIntervention,InterestFeedContentSuggestions,OptimizationTargetPrediction --js-flags=\"--max-old-space-size=40 --optimize-for-size\"";
 
 static FACE_TRACKING_CAMERA_ALLOWED: AtomicBool = AtomicBool::new(false);
 
@@ -16529,7 +16529,7 @@ mod side_menu_layout_tests {
             "SpareRendererForSitePerProcess",
             "SpellCheck",
             "AutofillServerCommunication",
-            "--js-flags=\"--max-old-space-size=160 --optimize-for-size\"",
+            "--js-flags=\"--max-old-space-size=40 --optimize-for-size\"",
         ] {
             assert!(
                 main_args.contains(required_flag),
@@ -16564,7 +16564,7 @@ mod side_menu_layout_tests {
             assert!(
                 parsed
                     .iter()
-                    .any(|a| a == "--js-flags=--max-old-space-size=160 --optimize-for-size"),
+                    .any(|a| a == "--js-flags=--max-old-space-size=40 --optimize-for-size"),
                 "CommandLineToArgvW must decode --js-flags into one combined V8 flag string; got: {parsed:?}"
             );
             assert!(

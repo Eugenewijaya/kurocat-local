@@ -546,6 +546,26 @@ let lastSkillPetSfxAt = 0;
 let latestFaceTrackingFrame: FaceTrackingVisualFrame | null = null;
 let petHiddenForCamera = false;
 let faceTrackingWasStarting = false;
+let faceTrackingHadSession = false;
+let faceTrackingTrimTimer: number | null = null;
+
+function cancelFaceTrackingMemoryTrim(): void {
+  if (faceTrackingTrimTimer !== null) {
+    window.clearTimeout(faceTrackingTrimTimer);
+    faceTrackingTrimTimer = null;
+  }
+}
+
+function scheduleFaceTrackingMemoryTrim(): void {
+  cancelFaceTrackingMemoryTrim();
+  if (!isTauriRuntime) return;
+  faceTrackingTrimTimer = window.setTimeout(() => {
+    faceTrackingTrimTimer = null;
+    if (!settings.faceTrackingEnabled) {
+      void invoke('trim_idle_memory', { force: true }).catch(() => {});
+    }
+  }, 750);
+}
 
 const localFaceTracker = new LocalFaceTracker({
   onFrame: (frame) => {
@@ -555,10 +575,14 @@ const localFaceTracker = new LocalFaceTracker({
   },
   onStatus: (status, detail) => {
     if (status === 'starting') {
+      cancelFaceTrackingMemoryTrim();
       faceTrackingWasStarting = true;
+      faceTrackingHadSession = true;
       return;
     }
     if (status === 'active') {
+      cancelFaceTrackingMemoryTrim();
+      faceTrackingHadSession = true;
       if (faceTrackingWasStarting) {
         faceTrackingWasStarting = false;
         showUpdateToast('📷 Face & Eye Tracking aktif (100% lokal)', {
@@ -570,10 +594,18 @@ const localFaceTracker = new LocalFaceTracker({
     }
     if (status === 'off') {
       faceTrackingWasStarting = false;
+      if (faceTrackingHadSession) {
+        faceTrackingHadSession = false;
+        scheduleFaceTrackingMemoryTrim();
+      }
       return;
     }
     if (status === 'error') {
       faceTrackingWasStarting = false;
+      if (faceTrackingHadSession) {
+        faceTrackingHadSession = false;
+        scheduleFaceTrackingMemoryTrim();
+      }
       const errText = detail || 'Gagal mengaktifkan kamera lokal.';
       showUpdateToast(`📷 ${errText}`, {
         autoHideMs: 5500,

@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KuroCat Local Edition — Kucing Desktop 100% Offline untuk Antigravity &amp; Gemini CLI</title>
+    <meta
+      name="description"
+      content="Fork open-source MIT dari KuroCat yang 100% offline (zero winhttp.dll, zero telemetri, tanpa cloud marketplace), terhubung native ke Antigravity & Gemini CLI lewat MCP lokal, dengan Camera Face & Eye Tracking on-device dan inti Rust ultra-ringan di bawah 10 MB."
+    />
+    <meta property="og:title" content="KuroCat Local Edition — 100% Offline Rust Desktop Companion" />
+    <meta
+      property="og:description"
+      content="Zero telemetry, zero cloud plaza (minta AI agent saja via MCP lokal), Face & Eye Tracking 100% offline, dan arsitektur Rust < 10 MB."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="./features-3d-showcase-en.webp" />
+    <link rel="icon" type="image/png" href="./kurocat-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content" data-i18n="skip">Langsung ke konten utama</a>
+
+    <header class="site-header" id="site-header">
+      <div class="container header-inner" id="header-inner">
+        <a class="site-brand" href="#top" aria-current="page">
+          <img src="./kurocat-icon.png" alt="" width="30" height="30" />
+          <span>KuroCat Local</span>
+          <span class="brand-edition">MIT · Offline</span>
+        </a>
+
+        <nav class="site-nav" aria-label="Navigasi utama">
+          <ul id="site-menu" class="site-menu" popover="auto">
+            <li><a href="#perbedaan" data-i18n="nav.diff">Perbedaan</a></li>
+            <li><a href="#ai-agent" data-i18n="nav.ai">MCP AI</a></li>
+            <li><a href="#face-tracking" data-i18n="nav.face">Face Tracking</a></li>
+            <li><a href="#efisiensi" data-i18n="nav.ram">Memori &lt;10 MB</a></li>
+            <li><a href="#kontributor" data-i18n="nav.contrib">Kontributor</a></li>
+            <li>
+              <a
+                class="nav-cta"
+                href="https://github.com/Eugenewijaya/kurocat-local/releases/latest"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-i18n="nav.download"
+              >
+                Unduh
+              </a>
+            </li>
+          </ul>
+
+          <div class="nav-utilities">
+            <button
+              type="button"
+              class="lang-toggle"
+              id="lang-toggle"
+              aria-label="Ganti bahasa ke English"
+            >
+              EN
+            </button>
+            <button
+              class="menu-button"
+              type="button"
+              popovertarget="site-menu"
+              popovertargetaction="toggle"
+              aria-controls="site-menu"
+            >
+              <span aria-hidden="true">☰</span>
+              <span data-i18n="nav.menu">Menu</span>
+            </button>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <!-- HERO -->
+      <section class="hero" id="top">
+        <div class="container hero-grid">
+          <div>
+            <p class="eyebrow" data-i18n="hero.eyebrow">
+              WINDOWS 10/11 X64 · OPEN-SOURCE MIT · ZERO EXTERNAL NETWORK
+            </p>
+            <h1 data-i18n="hero.title">
+              Kucing desktop 100% offline untuk ekosistem AI lokal Anda.
+            </h1>
+            <p class="hero-lead" data-i18n-html="hero.lead">
+              Fork independen dari <strong>KuroCat (v5.2.7)</strong> yang dibersihkan total dari
+              telemetri, auto-updater, dan cloud marketplace — ditambah koneksi native
+              <strong>Antigravity &amp; Gemini CLI</strong>, <strong>Camera Face &amp; Eye Tracking</strong>
+              on-device, dan core <strong>Rust</strong> super ringan di bawah <strong>10 MB</strong>.
+            </p>
+
+            <div class="install-box">
+              <div class="install-box-head">
+                <span class="install-box-label" data-i18n="hero.install_label">
+                  Instalasi / Update 1-Klik (Windows PowerShell · Verifikasi SHA-256)
+                </span>
+              </div>
+              <div class="copyable">
+                <pre tabindex="0"><code id="cmd-install">irm https://raw.githubusercontent.com/Eugenewijaya/kurocat-local/main/setup/install-windows.ps1 | iex</code></pre>
+                <span class="copy">
+                  <button
+                    type="button"
+                    class="copy-button"
+                    command="--copy"
+                    commandfor="cmd-install"
+                    aria-label="Salin perintah instalasi PowerShell"
+                  >
+                    <span class="icon-copy" aria-hidden="true">Salin</span>
+                    <span class="icon-check" aria-hidden="true">✓ Tersalin</span>
+                  </button>
+                  <span class="tip" role="status"></span>
+                </span>
+              </div>
+            </div>
+
+            <div class="hero-actions">
+              <a
+                class="btn btn-primary"
+                href="https://github.com/Eugenewijaya/kurocat-local/releases/latest"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-i18n="hero.cta_release"
+              >
+                Unduh Installer (.exe + SHA-256)
+              </a>
+              <a
+                class="btn btn-secondary"
+                href="https://github.com/Eugenewijaya/kurocat-local"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-i18n="hero.cta_source"
+              >
+                Audit Source di GitHub
+              </a>
+            </div>
+
+            <div class="hero-metrics" aria-label="Ringkasan audit teknis">
+              <div>
+                <span class="metric-val">&lt;10 MB</span>
+                <span class="metric-label" data-i18n="metric.rust">Proses Rust (Task Manager)</span>
+              </div>
+              <div>
+                <span class="metric-val">0 byte</span>
+                <span class="metric-label" data-i18n="metric.net">Telemetri &amp; WinHTTP</span>
+              </div>
+              <div>
+                <span class="metric-val">14 tools</span>
+                <span class="metric-label" data-i18n="metric.mcp">MCP Lokal Loopback</span>
+              </div>
+              <div>
+                <span class="metric-val">308/308</span>
+                <span class="metric-label" data-i18n="metric.tests">Unit Test Windows CI</span>
+              </div>
+            </div>
+          </div>
+
+          <aside class="hero-visual" aria-label="Pratinjau 3D dan ekspresi kamera lokal">
+            <div class="showcase-frame">
+              <img
+                src="./features-3d-showcase-en.webp"
+                alt="Tampilan 3D KuroCat dengan headset gaming, enam ras kucing berbulu halus, dan mode privasi penutup mata otomatis saat mengetik password"
+                width="1200"
+                height="465"
+                fetchpriority="high"
+              />
+            </div>
+
+            <div class="expression-lab">
+              <div class="expression-lab-head">
+                <span class="expression-lab-title" data-i18n="lab.title">
+                  6 Ekspresi Kamera Lokal
+                </span>
+                <span class="expression-status" data-i18n="lab.meta">
+                  audio: false · on-device
+                </span>
+              </div>
+              <div class="expression-buttons" role="group" aria-label="Pilih ekspresi wajah">
+                <button type="button" class="expr-btn" data-expr="happy" aria-pressed="true">
+                  <span aria-hidden="true">😊</span> <span data-i18n="expr.happy">Senyum</span>
+                </button>
+                <button type="button" class="expr-btn" data-expr="angry" aria-pressed="false">
+                  <span aria-hidden="true">😠</span> <span data-i18n="expr.angry">Marah</span>
+                </button>
+                <button type="button" class="expr-btn" data-expr="pout" aria-pressed="false">
+                  <span aria-hidden="true">😤</span> <span data-i18n="expr.pout">Cemberut</span>
+                </button>
+                <button type="button" class="expr-btn" data-expr="cry" aria-pressed="false">
+                  <span aria-hidden="true">😢</span> <span data-i18n="expr.cry">Nangis</span>
+                </button>
+                <button type="button" class="expr-btn" data-expr="surprised" aria-pressed="false">
+                  <span aria-hidden="true">😮</span> <span data-i18n="expr.surprised">Kaget</span>
+                </button>
+                <button type="button" class="expr-btn" data-expr="sleepy" aria-pressed="false">
+                  <span aria-hidden="true">😴</span> <span data-i18n="expr.sleepy">Ngantuk</span>
+                </button>
+              </div>
+              <p class="expr-desc" id="expr-desc" aria-live="polite">
+                <strong>Senyum (happy):</strong> Mata melengkung ceria ◠, pipi merona lembut,
+                dan telinga terangkat mengikuti senyum pengguna.
+              </p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- SECTION 1: DIFFERENCE FROM UPSTREAM -->
+      <section class="section" id="perbedaan">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow" data-i18n="diff.eyebrow">AUDIT PERBEDAAN ARSITEKTUR</p>
+            <h2 data-i18n="diff.title">Apa yang membedakan KuroCat Local dari versi upstream?</h2>
+            <p data-i18n="diff.lead">
+              KuroCat Local dibangun ulang secara transparan dari source publik MIT
+              <code>qianyiai/KuroCat</code> (<code>v5.2.7</code>) dengan fokus keamanan total,
+              kontrol penuh di mesin sendiri, dan integrasi AI lokal.
+            </p>
+          </div>
+
+          <div
+            class="table-wrapper"
+            tabindex="0"
+            role="region"
+            aria-labelledby="diff-table-caption"
+          >
+            <table class="compare-table">
+              <caption id="diff-table-caption" data-i18n="diff.caption">
+                Perbandingan teknis Upstream qianyiai/KuroCat vs KuroCat Local Edition (Eugenewijaya/kurocat-local)
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n="diff.col_aspect">Aspek</th>
+                  <th scope="col" data-i18n="diff.col_upstream">Upstream (qianyiai/KuroCat)</th>
+                  <th scope="col" class="col-local" data-i18n="diff.col_local">
+                    KuroCat Local Edition (Repo Ini)
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row" data-i18n="diff.r1_k">Transparansi Binary</th>
+                  <td data-label="Upstream" data-i18n-html="diff.r1_u">
+                    Rilis binary manual <code>v5.2.8</code>–<code>v5.3.0</code> tidak sinkron dengan
+                    source publik di cabang utama.
+                  </td>
+                  <td data-label="KuroCat Local" data-i18n-html="diff.r1_l">
+                    <strong>100% reproducible CI build</strong> langsung dari source publik oleh
+                    GitHub Actions lengkap dengan <code>SHA256SUMS.txt</code>.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="diff.r2_k">Koneksi Jaringan &amp; WinHTTP</th>
+                  <td data-label="Upstream" data-i18n-html="diff.r2_u">
+                    Menggunakan <code>WinHTTP</code> / <code>curl</code> ke <code>kurocat.org</code>,
+                    <code>cnb.cool</code>, dan server luar.
+                  </td>
+                  <td data-label="KuroCat Local" data-i18n-html="diff.r2_l">
+                    <code>Win32_Networking_WinHttp</code> <strong>dihapus dari Cargo.toml</strong> +
+                    dicek otomatis setiap CI: <strong>0 referensi <code>winhttp.dll</code></strong>.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="diff.r3_k">Telemetri &amp; Auto-Updater</th>
+                  <td data-label="Upstream" data-i18n-html="diff.r3_u">
+                    Ping <code>?first=1</code>, header <code>X-KuroCat-Uid</code>, serta pengunduh
+                    auto-update otomatis.
+                  </td>
+                  <td data-label="KuroCat Local" data-i18n-html="diff.r3_l">
+                    <strong>Dihapus permanen</strong>. Tidak pernah mengirim ping, ID pelacakan,
+                    atau mengunduh executable diam-diam.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="diff.r4_k">Marketplace / Cloud Plaza</th>
+                  <td data-label="Upstream" data-i18n-html="diff.r4_u">
+                    Menarik katalog skin, skill, dan multiplayer room dari server cloud eksternal.
+                  </td>
+                  <td data-label="KuroCat Local" data-i18n-html="diff.r4_l">
+                    <strong>Sengaja tanpa cloud market</strong> agar 100% lokal. Untuk menambah skin,
+                    karakter, atau lagu piano, cukup <strong>minta AI agent lewat MCP lokal</strong>.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="diff.r5_k">Integrasi AI Ekosistem Lokal</th>
+                  <td data-label="Upstream" data-i18n-html="diff.r5_u">
+                    Fokus pemindaian file startup pihak ketiga (<code>~/.cursor/hooks.json</code>).
+                  </td>
+                  <td data-label="KuroCat Local" data-i18n-html="diff.r5_l">
+                    Auto-setup <strong>Antigravity</strong> &amp; <strong>Gemini CLI</strong> lewat
+                    loopback <code>127.0.0.1:27420</code> + hook non-blocking aman (tanpa memindai
+                    file aplikasi lain saat startup).
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="diff.r6_k">Camera Face &amp; Eye Tracking</th>
+                  <td data-label="Upstream" data-i18n-html="diff.r6_u">
+                    Hanya mengikuti posisi kursor mouse; belum ada deteksi ekspresi wajah atau mata.
+                  </td>
+                  <td data-label="KuroCat Local" data-i18n-html="diff.r6_l">
+                    <strong>MediaPipe on-device 100% offline</strong> (opt-in, OFF by default):
+                    arah mata, kedipan, pose kepala, 6 ekspresi + telemetri ODML dibuang saat build.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="diff.r7_k">WebView2 CSP &amp; Izin Kamera</th>
+                  <td data-label="Upstream" data-i18n-html="diff.r7_u">
+                    <code>csp: null</code> (tidak mengunci sumber jaringan WebView2).
+                  </td>
+                  <td data-label="KuroCat Local" data-i18n-html="diff.r7_l">
+                    <strong>Strict Offline CSP</strong> + native Rust WebView2 gate: mikrofon
+                    <strong>selalu ditolak</strong>, kamera hanya diizinkan saat toggle ON.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="diff.r8_k">Efisiensi Memori &amp; RAM</th>
+                  <td data-label="Upstream" data-i18n-html="diff.r8_u">
+                    Ringan dengan Rust + V8 cap 40 MB + periodic trim 90 detik.
+                  </td>
+                  <td data-label="KuroCat Local" data-i18n-html="diff.r8_l">
+                    Mempertahankan <strong>core Rust &lt;10 MB</strong> &amp; V8 cap <code>40 MB</code>,
+                    lazy-load ML (0 byte saat OFF), <strong>zero-rAF saat hidden</strong>, dan
+                    <strong>instant working-set trim</strong> begitu kamera dimatikan.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: NO CLOUD MARKET — JUST ASK YOUR AI AGENT -->
+      <section class="section" id="ai-agent">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow" data-i18n="ai.eyebrow">ZERO CLOUD MARKETPLACE · LOCAL MCP FIRST</p>
+            <h2 data-i18n="ai.title">
+              Tanpa toko/Plaza online — mau pasang skin atau fitur? Tinggal minta AI agent saja.
+            </h2>
+            <p data-i18n="ai.lead">
+              KuroCat Local sengaja meniadakan market atau server Plaza eksternal agar tidak ada
+              ketergantungan pihak luar. Sebagai gantinya, Antigravity dan Gemini CLI terhubung
+              langsung ke loopback lokal <code>127.0.0.1:27420</code> untuk membuat, mengubah, dan
+              memasang kustomisasi Anda sendiri.
+            </p>
+          </div>
+
+          <div class="split-grid">
+            <div>
+              <figure class="media-card">
+                <img
+                  src="./ai-companion-demo-en.webp"
+                  alt="KuroCat terhubung ke AI Agent Workspace lokal melalui 127.0.0.1:27420/hook dengan indikator status berpikir, coding, dan selesai"
+                  width="960"
+                  height="480"
+                  loading="lazy"
+                />
+                <figcaption data-i18n="ai.figcap">
+                  Komunikasi 100% lokal via 127.0.0.1:27420 (dengan proteksi CSRF Origin &amp; DNS
+                  Rebinding Host 403 Forbidden).
+                </figcaption>
+              </figure>
+
+              <div class="callout-strip">
+                <h3 data-i18n="ai.callout_title">Filosofi: Install Sendiri lewat Agent Anda</h3>
+                <p data-i18n="ai.callout_body">
+                  Ingin gaya karakter seperti di Plaza KuroCat? Tidak perlu mengunduh paket dari
+                  server asing. Minta saja Antigravity atau Gemini CLI membaca skema karakter lokal
+                  (<code>get_cat_schema</code>), merancang parameter/aset secara lokal, lalu
+                  memasangnya instan dengan <code>upsert_cat</code> dan <code>switch_cat</code>.
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <div class="prompt-stack">
+                <article class="prompt-card">
+                  <h3 class="prompt-card-title" data-i18n="ai.p1_title">
+                    1. Buat &amp; pasang skin kucing kustom (pengganti Plaza)
+                  </h3>
+                  <div class="copyable">
+                    <pre tabindex="0"><code id="prompt-skin">Pakai MCP kurocat: cek get_cat_schema lalu buatkan kucing kustom bertema Cyberpunk Ragdoll (aksen neon lime, kalung biru) dan aktifkan langsung dengan upsert_cat dan switch_cat.</code></pre>
+                    <span class="copy">
+                      <button
+                        type="button"
+                        class="copy-button"
+                        command="--copy"
+                        commandfor="prompt-skin"
+                        aria-label="Salin prompt buat skin kucing kustom"
+                      >
+                        <span class="icon-copy" aria-hidden="true">Salin</span>
+                        <span class="icon-check" aria-hidden="true">✓</span>
+                      </button>
+                      <span class="tip" role="status"></span>
+                    </span>
+                  </div>
+                </article>
+
+                <article class="prompt-card">
+                  <h3 class="prompt-card-title" data-i18n="ai.p2_title">
+                    2. Ajarkan lagu piano baru secara lokal
+                  </h3>
+                  <div class="copyable">
+                    <pre tabindex="0"><code id="prompt-piano">Pakai MCP kurocat: baca get_piano_score_schema, susun partitur melodi santai untuk menemani coding, lalu simpan ke KuroCat pakai learn_piano_song.</code></pre>
+                    <span class="copy">
+                      <button
+                        type="button"
+                        class="copy-button"
+                        command="--copy"
+                        commandfor="prompt-piano"
+                        aria-label="Salin prompt ajarkan lagu piano"
+                      >
+                        <span class="icon-copy" aria-hidden="true">Salin</span>
+                        <span class="icon-check" aria-hidden="true">✓</span>
+                      </button>
+                      <span class="tip" role="status"></span>
+                    </span>
+                  </div>
+                </article>
+
+                <article class="prompt-card">
+                  <h3 class="prompt-card-title" data-i18n="ai.p3_title">
+                    3. Hubungkan ulang Antigravity &amp; Gemini CLI kapan saja
+                  </h3>
+                  <div class="copyable">
+                    <pre tabindex="0"><code id="prompt-connect">irm https://raw.githubusercontent.com/Eugenewijaya/kurocat-local/main/setup/setup-ai-connect.ps1 | iex</code></pre>
+                    <span class="copy">
+                      <button
+                        type="button"
+                        class="copy-button"
+                        command="--copy"
+                        commandfor="prompt-connect"
+                        aria-label="Salin skrip koneksi AI"
+                      >
+                        <span class="icon-copy" aria-hidden="true">Salin</span>
+                        <span class="icon-check" aria-hidden="true">✓</span>
+                      </button>
+                      <span class="tip" role="status"></span>
+                    </span>
+                  </div>
+                </article>
+              </div>
+
+              <p class="tool-list">
+                <strong data-i18n="ai.tools_label">14 Tool MCP Lokal Tersedia:</strong>
+                <code>list_cats</code>, <code>get_cat_schema</code>, <code>upsert_cat</code>,
+                <code>patch_cat</code>, <code>switch_cat</code>, <code>delete_cat</code>,
+                <code>get_settings</code>, <code>update_settings</code>,
+                <code>set_agent_status</code>, <code>trigger_action</code>,
+                <code>get_piano_score_schema</code>, <code>learn_piano_song</code>,
+                <code>list_piano_songs</code>, <code>delete_piano_song</code>.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: OFFLINE CAMERA FACE & EYE TRACKING -->
+      <section class="section" id="face-tracking">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow" data-i18n="face.eyebrow">ON-DEVICE ML · PRIVACY FIRST</p>
+            <h2 data-i18n="face.title">Camera Face &amp; Eye Tracking yang sepenuhnya lokal.</h2>
+            <p data-i18n="face.lead">
+              KuroCat membaca arah pupil mata, kedipan, pose kepala, dan 6 ekspresi wajah melalui
+              model MediaPipe <code>face_landmarker.task</code> yang dibundel di dalam aplikasi —
+              tanpa internet, tanpa cloud, dan tanpa mikrofon.
+            </p>
+          </div>
+
+          <div class="three-col">
+            <article class="editorial-card">
+              <span class="card-kicker">01 / EYE GAZE &amp; BLINK</span>
+              <h3 data-i18n="face.c1_t">Mata &amp; Kepala Mengikuti Cermin</h3>
+              <p data-i18n="face.c1_b">
+                Menggabungkan 52 ARKit blendshapes, landmark iris (468..477), dan matriks rotasi
+                kepala 4×4 dengan filter hysteresis sehingga gerakan mata &amp; kedipan tetap halus
+                baik di mode 3D maupun 2D.
+              </p>
+            </article>
+
+            <article class="editorial-card">
+              <span class="card-kicker">02 / ZERO TELEMETRY BUILD</span>
+              <h3 data-i18n="face.c2_t">Telemetri MediaPipe Dibuang Total</h3>
+              <p data-i18n="face.c2_b">
+                Plugin Vite fail-closed secara otomatis menghapus logger ODML internal
+                (<code>odml.pa.googleapis.com</code>) dan fallback CDN saat build. Uji live
+                Chromium offline mencatat 0 request keluar dan 0 pelanggaran CSP.
+              </p>
+            </article>
+
+            <article class="editorial-card">
+              <span class="card-kicker">03 / STRICT OPT-IN GATE</span>
+              <h3 data-i18n="face.c3_t">Mati Default &amp; LED Langsung Padam</h3>
+              <p data-i18n="face.c3_b">
+                Nonaktif secara bawaan. Gate native WebView2 di Rust selalu menolak mikrofon dan
+                langsung menghentikan seluruh track kamera ketika toggle dimatikan, kucing
+                disembunyikan, layar sleep, atau aplikasi ditutup.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: <10 MB RUST & ANTI-RAM-SPIKE ARCHITECTURE -->
+      <section class="section" id="efisiensi">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow" data-i18n="ram.eyebrow">ARSITEKTUR RUST + TAURI V2</p>
+            <h2 data-i18n="ram.title">Tetap di bawah 10 MB di Rust, tanpa lonjakan RAM.</h2>
+            <p data-i18n="ram.lead">
+              KuroCat Local tidak memakai Electron. Proses inti ditulis dalam Rust native, dan
+              seluruh pipeline WebView2 serta ML dirancang agar idle memory tetap serendah mungkin.
+            </p>
+          </div>
+
+          <div class="memory-grid">
+            <div class="budget-panel" aria-label="Profil anggaran memori terukur">
+              <div class="budget-row">
+                <div class="budget-meta">
+                  <span class="budget-name" data-i18n="ram.b1_n">Proses Utama Rust (KuroCat.exe)</span>
+                  <span class="budget-value">&lt; 10 MB</span>
+                </div>
+                <div class="budget-bar" aria-hidden="true">
+                  <div class="budget-fill" style="inline-size: 22%"></div>
+                </div>
+                <p class="budget-note" data-i18n="ram.b1_d">
+                  Binary native Rust tanpa WinHTTP, tanpa cloud polling thread, dan tanpa runtime Node.
+                </p>
+              </div>
+
+              <div class="budget-row">
+                <div class="budget-meta">
+                  <span class="budget-name" data-i18n="ram.b2_n">Overhead ML saat Kamera OFF (Default)</span>
+                  <span class="budget-value">0 byte</span>
+                </div>
+                <div class="budget-bar" aria-hidden="true">
+                  <div class="budget-fill" style="inline-size: 3%"></div>
+                </div>
+                <p class="budget-note" data-i18n="ram.b2_d">
+                  Chunk <code>vision_bundle</code>, WASM 14 MB, dan model 3,6 MB tidak pernah dimuat sebelum dinyalakan.
+                </p>
+              </div>
+
+              <div class="budget-row">
+                <div class="budget-meta">
+                  <span class="budget-name" data-i18n="ram.b3_n">V8 JS Heap Terukur (Kamera + MediaPipe ON)</span>
+                  <span class="budget-value">12,78 MB / 40 MB cap</span>
+                </div>
+                <div class="budget-bar" aria-hidden="true">
+                  <div class="budget-fill warm" style="inline-size: 32%"></div>
+                </div>
+                <p class="budget-note" data-i18n="ram.b3_d">
+                  Terkunci ketat dengan <code>--max-old-space-size=40 --optimize-for-size</code> (lolos uji stres 80 frame berturut-turut).
+                </p>
+              </div>
+            </div>
+
+            <ul class="arch-list">
+              <li>
+                <strong data-i18n="ram.a1_t">Instant OS Working-Set Trim pasca Kamera Dimatikan</strong>
+                <span data-i18n="ram.a1_b">
+                  750 ms setelah Face Tracking dimatikan, frontend memanggil command Rust
+                  <code>trim_idle_memory(force: true)</code> untuk langsung memangkas working set
+                  proses WebView2 kembali ke level idle — tidak perlu menunggu siklus 90 detik.
+                </span>
+              </li>
+              <li>
+                <strong data-i18n="ram.a2_t">Zero-rAF saat Window Tersembunyi &amp; Reuse Object</strong>
+                <span data-i18n="ram.a2_b">
+                  Listener <code>visibilitychange</code> menghentikan <code>requestAnimationFrame</code>
+                  sepenuhnya ketika layar/jendela tersembunyi, dan buffer sampel dipakai ulang untuk
+                  menekan alokasi GC per frame.
+                </span>
+              </li>
+              <li>
+                <strong data-i18n="ram.a3_t">Inferensi CPU XNNPACK 12 FPS (320×240)</strong>
+                <span data-i18n="ram.a3_b">
+                  Menjalankan MediaPipe pada <code>delegate: 'CPU'</code> (~26 ms/frame) agar tidak
+                  pernah membuat konteks WebGL kedua atau membebani VRAM GPU saat bermain game / coding.
+                </span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: CONTRIBUTORS & ATTRIBUTION -->
+      <section class="section" id="kontributor">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow" data-i18n="contrib.eyebrow">KONTRIBUTOR &amp; ATRIBUSI OPEN-SOURCE</p>
+            <h2 data-i18n="contrib.title">Dibangun bersama ekosistem sumber terbuka.</h2>
+            <p data-i18n="contrib.lead">
+              KuroCat Local menghormati sepenuhnya lisensi MIT upstream dan berterima kasih kepada
+              para pencipta asli serta proyek open-source di balik engine ini.
+            </p>
+          </div>
+
+          <div class="contrib-grid">
+            <article class="contrib-card">
+              <div>
+                <span class="contrib-role" data-i18n="contrib.r1_role">MAINTAINER · LOCAL EDITION</span>
+                <h3>Eugene Wijaya (<a href="https://github.com/Eugenewijaya" target="_blank" rel="noopener noreferrer">@Eugenewijaya</a>)</h3>
+                <p data-i18n="contrib.r1_desc">
+                  Audit keamanan statis &amp; dinamis, penghapusan total WinHTTP/telemetri/cloud,
+                  integrasi native Antigravity &amp; Gemini CLI (MCP + protojson hooks), fitur
+                  Camera Face &amp; Eye Tracking 100% offline, dan optimasi memori V8/WebView2.
+                </p>
+              </div>
+              <div class="contrib-meta">
+                <span>MIT Fork</span>
+                <a href="https://github.com/Eugenewijaya/kurocat-local" target="_blank" rel="noopener noreferrer">
+                  Eugenewijaya/kurocat-local ↗
+                </a>
+              </div>
+            </article>
+
+            <article class="contrib-card">
+              <div>
+                <span class="contrib-role" data-i18n="contrib.r2_role">UPSTREAM CREATOR · ORIGINAL ENGINE</span>
+                <h3>Kevin Hao &amp; KuroCat Contributors</h3>
+                <p data-i18n="contrib.r2_desc">
+                  Pencipta asli KuroCat desktop pet: engine kucing 3D/2D Three.js, sistem keyboard
+                  &amp; mouse companion, password privacy guard OS-level, mini-game piano, dan
+                  arsitektur Rust + Tauri ultra-ringan.
+                </p>
+              </div>
+              <div class="contrib-meta">
+                <span>MIT License (Base v5.2.7)</span>
+                <a href="https://github.com/qianyiai/KuroCat" target="_blank" rel="noopener noreferrer">
+                  qianyiai/KuroCat ↗
+                </a>
+              </div>
+            </article>
+
+            <article class="contrib-card">
+              <div>
+                <span class="contrib-role" data-i18n="contrib.r3_role">ON-DEVICE ML MODEL &amp; RUNTIME</span>
+                <h3>Google MediaPipe Tasks Vision</h3>
+                <p data-i18n="contrib.r3_desc">
+                  Model float16 <code>face_landmarker.task</code> (52 ARKit blendshapes + 478
+                  landmark iris) dan runtime WASM XNNPACK yang dibundel 100% lokal (dengan telemetri
+                  ODML dihapus pada tahap build).
+                </p>
+              </div>
+              <div class="contrib-meta">
+                <span>Apache-2.0 License</span>
+                <span>@mediapipe/tasks-vision</span>
+              </div>
+            </article>
+
+            <article class="contrib-card">
+              <div>
+                <span class="contrib-role" data-i18n="contrib.r4_role">OPEN FOR PULL REQUESTS</span>
+                <h3 data-i18n="contrib.r4_title">Ingin ikut berkontribusi?</h3>
+                <p data-i18n="contrib.r4_desc">
+                  Seluruh source, skrip audit offline, dan workflow GitHub Actions terbuka penuh.
+                  Silakan buka Issue atau Pull Request untuk perbaikan bug, preset skin lokal,
+                  atau peningkatan efisiensi memori.
+                </p>
+              </div>
+              <div class="contrib-meta">
+                <a href="https://github.com/Eugenewijaya/kurocat-local/issues" target="_blank" rel="noopener noreferrer">
+                  Buka Issues ↗
+                </a>
+                <a href="https://github.com/Eugenewijaya/kurocat-local/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">
+                  Lisensi MIT ↗
+                </a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <p style="margin: 0" data-i18n="footer.copy">
+          KuroCat Local Edition — Lisensi MIT. 100% open-source, 100% offline, berjalan di ekosistem lokal Anda.
+        </p>
+        <div class="footer-links">
+          <a href="https://github.com/Eugenewijaya/kurocat-local" target="_blank" rel="noopener noreferrer">Repository</a>
+          <a href="https://github.com/Eugenewijaya/kurocat-local/releases" target="_blank" rel="noopener noreferrer">Releases &amp; SHA-256</a>
+          <a href="https://github.com/Eugenewijaya/kurocat-local/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a>
+          <a href="https://github.com/qianyiai/KuroCat" target="_blank" rel="noopener noreferrer">Upstream KuroCat</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="./app.js" defer></script>
+  </body>
+</html>
